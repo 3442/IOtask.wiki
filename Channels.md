@@ -8,6 +8,9 @@ corresponding channel kind for each pipe kind, namely `stream_channel`, `pipe_ch
 #include <iotask/channel.hpp>
 
 
+using namespace iotask;
+
+
 class stream_channel
 {
     public:

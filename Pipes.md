@@ -6,6 +6,9 @@ written to a pipe can then be read from it in the same order. Pipes come in thre
 #include <iotask/pipe.hpp>
 
 
+using namespace iotask;
+
+
 class stream_pipe : public stream_io
 {
     public:
