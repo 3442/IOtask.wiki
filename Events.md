@@ -1,6 +1,7 @@
 Event objects are black boxes which describe platform-dependent occurences. An event is said to have been triggered when said 
-occurence happen. Most interactions with event objects occur by means of other interfaces, such as the [[event 
-inspection|Event inspection]] and [[reactor||Reactors]] facilities.
+occurence happen, and by convention will remain triggered until acknowledged in an event-specific manner. Most interactions 
+with event objects occur by means of other interfaces, such as the [[event inspection|Event inspection]] and 
+[[reactor||Reactors]] facilities.
 
 ```c++
 #include <iotask/event.hpp>
