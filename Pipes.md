@@ -95,7 +95,7 @@ class packet_pipe : public packet_io
 
 
 template<typename Type>
-class object_pipe : public io_base
+class object_pipe : public object_io<Type>
 {
     public:
         explicit object_pipe
@@ -121,14 +121,13 @@ class object_pipe : public io_base
         void  shutdown       ();
 
 
-        optional<Type> receive();
+        optional<Type> receive() final override;
 
 
-        template<typename ArgumentType>
         bool send
         (
-            ArgumentType&& argument
-        );
+            Type object
+        ) final override;
 };
 ```
 

@@ -25,8 +25,8 @@ a per-IO basis. Also, not all IOs need to actually be readable or writable, such
 opened in read-only or write-only mode. However, all IOs must conceptually have a sense of what input and output operations
 constitute for them.
 
-Most IOs don't inherit from `io_base` directly. Instead, two further interface classes are provided for the most common
-thematics: `stream_io` and `packet_io`.
+Most IOs don't inherit from `io_base` directly. Instead, three further interfaces are provided for the most common
+thematics: `stream_io`, `packet_io`, and `object_io<>`.
 
 ```c++
 class stream_io : public io_base
@@ -98,6 +98,20 @@ class packet_io : public io_base
             std::size_t bytes
         ) = 0;
 };
+
+
+template<typename Type>
+class object_io : public io_base
+{
+    public:
+        virtual optional<Type> receive() = 0;
+
+
+        virtual bool send
+        (
+            Type object
+        ) = 0;
+};
 ```
 
 `stream_io` is the superclass of all file-like, stream-oriented IOs.
@@ -121,3 +135,9 @@ class packet_io : public io_base
 
   - Private virtuals `send()` and `receive()` implement their respective operations. Their semantics and usage must be the same
     as for `send_sliced()` and `receive_sliced()`.
+
+`stream_io<T>` is the superclass of all sequential IOs with an element type of `T`.
+
+  - `receive()` attempts to obtain an object and returns it, if successful, or `none()` otherwise.
+
+  - `send()` attempts to put an object and returns whether the operation succeeded.
