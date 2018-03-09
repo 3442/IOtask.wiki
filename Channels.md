@@ -1,9 +1,3 @@
-Channels are the bidirectional analogues of pipes. A channel is not an IO per se. Instead, it is divided into a pair of 
-viewpoints which are themselves IOs, namely its left and right sides. Internally, channels are composed of a pair of pipes, 
-called its upper and lower pipes. The left side reads from the upper pipe and writes to the lower pipe, while the right side 
-reads from the lower pipe and writes to the upper pipe. This way, both sides can bilaterally communicate. There exists a 
-corresponding channel kind for each pipe kind, namely `stream_channel`, `pipe_channel`, and `object_channel<>`.
-
 ```c++
 #include <iotask/channel.hpp>
 
@@ -11,57 +5,113 @@ corresponding channel kind for each pipe kind, namely `stream_channel`, `pipe_ch
 using namespace iotask;
 
 
-class stream_channel
+template<class Allocator>
+class basic_stream_channel
 {
     public:
         using io_type = /* unspecified */;
 
 
-        stream_channel
+        basic_stream_channel
         (
-            stream_pipe upper_pipe,
-            stream_pipe lower_pipe
-        );
+            basic_stream_pipe<Allocator> upper_pipe,
+            basic_stream_pipe<Allocator> lower_pipe
+        ) noexcept;
 
 
         template<typename... ParameterTypes>
-        explicit stream_channel
+        explicit basic_stream_channel
         (
             ParameterTypes&&... parameters
         );
 
 
-        io_type& left  ();
-        io_type& right ();
+        basic_stream_channel
+        (
+            const basic_stream_channel& other
+        ) = delete;
+
+
+        basic_stream_channel
+        (
+            basic_stream_channel&& other
+        ) noexcept;
+
+
+        basic_stream_channel& operator=
+        (
+            const basic_stream_channel& other
+        ) = delete;
+
+
+        basic_stream_channel& operator=
+        (
+            basic_stream_channel&& other
+        ) noexcept;
+
+
+        io_type& left  () noexcept;
+        io_type& right () noexcept;
 };
 
 
-class packet_channel
+using stream_channel = basic_stream_channel</* unspecified */>;
+
+
+template<class Allocator>
+class basic_packet_channel
 {
     public:
         using io_type = /* unspecified */;
 
 
-        packet_channel
+        basic_packet_channel
         (
-            packet_pipe upper_pipe,
-            packet_pipe lower_pipe
-        );
+            basic_packet_pipe<Allocator> upper_pipe,
+            basic_packet_pipe<Allocator> lower_pipe
+        ) noexcept;
 
 
         template<typename... ParameterTypes>
-        explicit packet_channel
+        explicit basic_packet_channel
         (
             ParameterTypes&&... parameters
         );
 
 
-        io_type& left  ();
-        io_type& right ();
+        basic_packet_channel
+        (
+            const basic_packet_channel& other
+        ) = delete;
+
+
+        basic_packet_channel
+        (
+            basic_packet_channel&& other
+        ) noexcept;
+
+
+        basic_packet_channel& operator=
+        (
+            const basic_packet_channel& other
+        ) = delete;
+
+
+        basic_packet_channel& operator=
+        (
+            basic_packet_channel&& other
+        ) noexcept;
+
+
+        io_type& left  () noexcept;
+        io_type& right () noexcept;
 };
 
 
-template<typename Type>
+using packet_channel = basic_packet_pipe</* unspecified */>;
+
+
+template<typename Type, class Allocator = /* unspecified */>
 class object_channel
 {
     public:
@@ -70,8 +120,8 @@ class object_channel
 
         object_channel
         (
-            object_pipe<Type> upper_pipe,
-            object_pipe<Type> lower_pipe
+            object_pipe<Type, Allocator> upper_pipe,
+            object_pipe<Type, Allocator> lower_pipe
         );
 
 
@@ -82,26 +132,92 @@ class object_channel
         );
 
 
-        io_type& left  ();
-        io_type& right ();
+        object_channel
+        (
+            const object_channel& other
+        ) = delete;
+
+
+        object_channel
+        (
+            object_channel&& other
+        ) noexcept;
+
+
+        object_channel& operator=
+        (
+            const object_channel& other
+        ) = delete;
+
+
+        object_channel& operator=
+        (
+            object_channel&& other
+        ) noexcept;
+
+
+        io_type& left  () noexcept;
+        io_type& right () noexcept;
 };
+
+
+namespace lockless
+{
+    template<class Allocator>
+    class basic_stream_channel;
+
+
+    using stream_pipe = basic_stream_pipe</* unspecified */>;
+
+
+    template<class Allocator>
+    class basic_packet_channel;
+
+
+    using packet_pipe = basic_packet_pipe</* unspecified */>;
+
+
+    template<typename Type, class Allocator = /* unspecified */>
+    class object_channel;
+}
 ```
 
-Regarding all channel kinds:
+---------------------
 
-  - `io_type` designates a proxy class whose instances constitute channel sides. It has an identical interface to that of 
-    pipes of the corresponding kind (a `xxx_channel::io_type` has the same public interface as `xxx_pipe`). However, as 
-    described above, all input-related operations are associated with one of the internal pipes, and all write- related 
-    operations are associated with the other one.
+### Overview ###
 
-  - The non-template constructor creates a channel with the given upper and lower pipes.
+Channels are bidirectional analogues of [[pipes|Pipes]]. A channel is not an IO
+per se. Instead, it can be used through a pair of viewpoints which are themselves
+IOs, namely its left and right sides. Internally, channels are composed of a pair
+of pipes: an upper and a lower pipe. The left side reads from the upper pipe and
+writes to the lower pipe, while the right side reads from the lower pipe and
+writes to the upper pipe. This way, both sides can bilaterally communicate. There
+exists a corresponding channel kind for each pipe kind, namely `stream_channel`,
+`pipe_channel`, and `object_channel<>`.
 
-  - The template constructor creates a channel whose pipes are both initialized with the given parameters. For example, if a
-    `stream_channel` is default-constructed, its internal pipes will be default-constructed as well; if it's constructed with 
-    a single parameter indicating a capacity, both pipes will be constructed with such capacity.
+All channels present the following semantics:
 
-  - `left()` returns the left-side `io_type` proxy.
+  - **`io_type`** designates a proxy class whose instances constitute channel
+    sides. These proxies have interfaces identical to those of their
+    corresponding pipe kind.
 
-  - `right()` returns the right-side `io_type` proxy.
+  - The **constructor** which takes two pipes move-constructs its upper and
+    lower pipes from those.
 
-Since all channel kinds share the same public interface, there are no particular notes for individual kinds.
+  - The templated **constructor** constructs each of its pipes by
+    direct-initialisation with perfect-forwarding of the provided arguments.
+	This is also the default constructor.
+
+  - **`left()`** returns a reference to the left side proxy.
+
+  - **`right()`** returns a reference to the right side proxy.
+
+--------------------
+
+### Concurrency ###
+
+All channels defined in `namespace iotask` use the user-specified
+[[synchronization mechanism|Concurrency]]. All channels defined in
+`namespace iotask::lockless` have an identical interface to their locking
+counterparts, but are thread-unsafe.
+
